@@ -1,30 +1,33 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatExpansionModule } from '@angular/material/expansion';
+import { MatIconModule } from '@angular/material/icon';
 import { SearchQueryService } from './services/search-query.service';
-import { FilterAssistPanelRegistryService } from './services/filter-assist-panel-registry.service';
+import { ExternalSearchFilterRegistryService } from './services/external-search-filter-registry.service';
 import { SearchTarget, SearchQuery } from './models/search-target.model';
 import { EXTERNAL_SEARCH_SOURCES } from './config/external-sources.config';
-import { AutoAssetSrcDirective } from '../services/auto-asset-src.directive';
+import { AssetBaseService } from '../services/asset-base.service';
 
 
 /**
- * Filter Assist Panel Component
+ * External Search Filter Component
  * Displays external search links in the NDE filter side navigation
- * Allows users to search the current query in external sources (ULI, WorldCat, Google Scholar)
+ * Allows users to search the current query in external sources (WorldCat, Google Scholar, EBSCO)
  *
  * Note: NDE may insert this component multiple times (once before each filter group).
  * We use a registry service to ensure only one instance renders at a time,
  * properly handling component destruction/recreation during Angular lifecycle events.
  */
 @Component({
-  selector: 'tau-filter-assist-panel',
+  selector: 'tau-external-search-filter',
   standalone: true,
-  imports: [CommonModule, AutoAssetSrcDirective],
-  templateUrl: './filter-assist-panel.component.html',
-  styleUrls: ['./filter-assist-panel.component.scss'],
+  imports: [CommonModule, MatExpansionModule, MatIconModule, MatDividerModule],
+  templateUrl: './external-search-filter.component.html',
+  styleUrls: ['./external-search-filter.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FilterAssistPanelComponent implements OnInit, OnDestroy {
+export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
   /**
    * Controls whether this specific instance should render
    * Determined by registry service during initialization
@@ -34,9 +37,6 @@ export class FilterAssistPanelComponent implements OnInit, OnDestroy {
   /** List of external search sources to display */
   externalSources: SearchTarget[] = EXTERNAL_SEARCH_SOURCES;
 
-  /** Current UI language */
-  currentLanguage: 'en' | 'he' = 'en';
-
   /** Parsed search data from URL */
   searchData: SearchQuery = {
     queries: [],
@@ -44,21 +44,16 @@ export class FilterAssistPanelComponent implements OnInit, OnDestroy {
     searchTerm: ''
   };
 
-  /** Text direction based on language */
-  get textDirection(): 'ltr' | 'rtl' {
-    return this.currentLanguage === 'he' ? 'rtl' : 'ltr';
-  }
+  /** Panel title */
+  readonly panelTitle = 'External Search';
 
-  /** Panel title based on language */
-  get panelTitle(): string {
-    return this.currentLanguage === 'he'
-      ? 'לחפש במנועי חיפוש נוספים'
-      : 'External Search';
-  }
+  /** Panel expanded state – defaults to collapsed, like a fresh OTB filter group */
+  expanded = false;
 
   constructor(
     private searchQueryService: SearchQueryService,
-    private registry: FilterAssistPanelRegistryService
+    private registry: ExternalSearchFilterRegistryService,
+    private assetService: AssetBaseService
   ) {}
 
   ngOnInit(): void {
@@ -67,14 +62,10 @@ export class FilterAssistPanelComponent implements OnInit, OnDestroy {
     this.shouldRender = this.registry.register(this);
 
     if (this.shouldRender) {
-      // Detect current language from URL
-      this.currentLanguage = this.searchQueryService.getCurrentLanguage();
-
       // Extract search data from URL
       this.searchData = this.searchQueryService.getSearchData();
 
-      console.log('FilterAssistPanel initialized (active instance):', {
-        language: this.currentLanguage,
+      console.log('ExternalSearchFilter initialized (active instance):', {
         searchData: this.searchData
       });
     }
@@ -110,19 +101,38 @@ export class FilterAssistPanelComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Get source name in current language
-   * @param source External search target
-   * @returns Localized source name
-   */
-  getSourceName(source: SearchTarget): string {
-    return this.currentLanguage === 'he' ? source.nameHe : source.name;
-  }
-
-  /**
    * Check if we have a valid search query to display links
    * @returns True if search data is available
    */
   hasSearchQuery(): boolean {
     return this.searchData.queries.length > 0 || this.searchData.searchTerm.length > 0;
+  }
+
+  /** True when running on the local development server */
+  private get isDev(): boolean {
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  }
+
+  /**
+   * Logo source: dev-server asset in dev, deployed custom-module asset in production.
+   * Resolved through AssetBaseService so the src is absolute from the first
+   * request (a relative src would 404 under /nde/search and fire a spurious error).
+   */
+  logoSrc(source: SearchTarget): string {
+    return this.assetService.resolveAssetUrl(this.isDev ? source.img_2 : source.img);
+  }
+
+  /**
+   * If the primary logo fails to load, fall back to the other configured path.
+   * @param event img error event
+   * @param source External search target
+   */
+  onLogoError(event: Event, source: SearchTarget): void {
+    const el = event.target as HTMLImageElement;
+    const fallback = this.assetService.resolveAssetUrl(this.isDev ? source.img : source.img_2);
+    // Prevent an infinite error loop if both paths fail
+    if (el.getAttribute('src') !== fallback) {
+      el.setAttribute('src', fallback);
+    }
   }
 }

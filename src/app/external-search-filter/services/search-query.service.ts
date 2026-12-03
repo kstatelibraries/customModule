@@ -15,7 +15,12 @@ export class SearchQueryService {
    * @returns Object with query parameter key-value pairs
    */
   private getUrlParams(): URLSearchParams {
-    return new URLSearchParams(window.location.search);
+    try {
+      const search = (window.top?.location?.search ?? window.location.search) || '';
+      return new URLSearchParams(search);
+    } catch {
+      return new URLSearchParams(window.location.search);
+    }
   }
 
   /**
@@ -110,17 +115,5 @@ export class SearchQueryService {
       console.warn('Error parsing search term:', e);
       return '';
     }
-  }
-
-  /**
-   * Get current UI language from URL or default to English
-   * @returns Language code ('en' or 'he')
-   */
-  getCurrentLanguage(): 'en' | 'he' {
-    const urlParams = this.getUrlParams();
-    const lang = urlParams.get('lang');
-
-    // Check if Hebrew is requested
-    return lang === 'he' || lang === 'he_IL' ? 'he' : 'en';
   }
 }

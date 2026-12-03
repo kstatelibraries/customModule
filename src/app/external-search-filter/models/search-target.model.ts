@@ -2,11 +2,8 @@
  * Interface for external search source configuration
  */
 export interface SearchTarget {
-  /** English name of the search source */
+  /** Name of the search source */
   name: string;
-
-  /** Hebrew name of the search source */
-  nameHe: string;
 
   /** Base URL for the search source */
   url: string;

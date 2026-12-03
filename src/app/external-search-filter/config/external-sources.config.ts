@@ -44,9 +44,8 @@ function buildSearchQuery(queries: string[]): string {
 export const EXTERNAL_SEARCH_SOURCES: SearchTarget[] = [
   {
     name: 'WorldCat',
-    nameHe: 'WorldCat',
     url: 'https://kansasstateuniversity.on.worldcat.org/search?queryString=kw:',
-    img: 'assets/images/external-sources/worldcat-logo.png',
+    img: '/nde/custom/01KSU_INST-KSU/assets/images/external-sources/worldcat-logo.png',
     img_2: 'assets/images/external-sources/worldcat-logo.png',
     alt: 'Worldcat',
     mapping: (queries: string[], filters: string[]): string => {
@@ -55,9 +54,8 @@ export const EXTERNAL_SEARCH_SOURCES: SearchTarget[] = [
   },
   {
     name: 'Google Scholar',
-    nameHe: 'Google Scholar',
     url: 'https://scholar.google.com/scholar?q=',
-    img: 'assets/images/external-sources/logo-googlescholar.png',
+    img: '/nde/custom/01KSU_INST-KSU/assets/images/external-sources/logo-googlescholar.png',
     img_2: 'assets/images/external-sources/logo-googlescholar.png',
     alt: 'Google Scholar',
     mapping: (queries: string[], filters: string[]): string => {
@@ -66,27 +64,13 @@ export const EXTERNAL_SEARCH_SOURCES: SearchTarget[] = [
   },
   {
     name: 'EBSCO',
-    nameHe: 'EBSCO',
     url: 'https://research.ebsco.com/c/b2utja/search/results?q=',
-    img: 'assets/images/external-sources/ebsco-logo-color-screen.png',
-    img_2: '',
+    img: '/nde/custom/01KSU_INST-KSU/assets/images/external-sources/ebsco-logo-color-screen.png',
+    img_2: 'assets/images/external-sources/ebsco-logo-color-screen.png',
     alt: 'EBSCO',
     mapping: (queries: string[], filters: string[]): string => {
       return buildSearchQuery(queries);
     }
   }
-  // Crossref is commented out in the original - can be added later if needed
-  /*
-  {
-    name: 'Crossref',
-    nameHe: 'Crossref',
-    url: 'https://search.crossref.org/?from_ui=yes&q=',
-    img: 'assets/images/external-sources/crossref_logo_16_16.png',
-    img_2: 'assets/images/external-sources/crossref_logo_16_16.png',
-    alt: 'Crossref',
-    mapping: (queries: string[], filters: string[]): string => {
-      return buildSearchQuery(queries);
-    }
-  }
-  */
+  
 ];

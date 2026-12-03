@@ -1,0 +1,136 @@
+<ng-container *ngIf="shouldRender && hasSearchQuery()">
+  <!-- Mirrors the OTB <nde-filters-group> structure: mat-expansion-panel
+       (filter-group-panel) followed by a last-filter-group-divider -->
+  <mat-expansion-panel
+    class="filter-group-panel margin-top-big external-search-panel"
+    hideToggle
+    [expanded]="expanded"
+    (expandedChange)="expanded = $event">
+
+    <!-- NOTE: do NOT wrap the header content in
+         <span class="mat-content mat-content-hide-toggle"> –
+         Material renders that wrapper itself when hideToggle is set,
+         and a second nested span breaks the header layout. -->
+    <mat-expansion-panel-header>
+      <mat-panel-title class="mat-expansion-panel-header-title flex-column">
+        <h3
+          role="heading"
+          aria-level="3"
+          class="mat-title-medium"
+          id="filter-group-label-external-search"
+          data-qa="external-search">
+          {{ panelTitle }}
+        </h3>
+      </mat-panel-title>
+
+      <mat-panel-description class="mat-expansion-panel-header-description">
+        <!-- Expanded: minus (Remove) icon, exactly like OTB filter groups -->
+        <div
+          *ngIf="expanded"
+          role="button"
+          class="mat-mdc-tooltip-trigger remove-icon"
+          aria-labelledby="filter-group-label-external-search"
+          aria-label="Collapse">
+          <mat-icon
+            role="img"
+            color="primary"
+            class="mat-icon notranslate nde-mat-icon-size-default primary-stroke mat-primary"
+            aria-hidden="true">
+            <svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 16 2"
+              fill="none"
+              preserveAspectRatio="xMidYMid meet"
+              focusable="false">
+              <path d="M0 1H16" stroke-width="2"></path>
+            </svg>
+          </mat-icon>
+        </div>
+
+        <!-- Collapsed: plus (Add) icon, exactly like OTB filter groups -->
+        <div
+          *ngIf="!expanded"
+          role="button"
+          class="mat-mdc-tooltip-trigger add-icon"
+          aria-labelledby="filter-group-label-external-search"
+          aria-label="Expand">
+          <mat-icon
+            role="img"
+            color="primary"
+            class="mat-icon notranslate nde-mat-icon-size-default primary-stroke mat-primary line-height-normal"
+            aria-hidden="true">
+            <svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 16 16"
+              preserveAspectRatio="xMidYMid meet"
+              focusable="false">
+              <path d="M0 8H16" stroke-width="2"></path>
+              <path d="M8 0L8 16" stroke-width="2"></path>
+            </svg>
+          </mat-icon>
+        </div>
+      </mat-panel-description>
+    </mat-expansion-panel-header>
+
+    <!-- Value rows mirror OTB filter value rows (visually-hidden h4 +
+         flex-row with facet-name + right-side icon button) -->
+    <ul role="list" class="filter-values-list" aria-labelledby="filter-group-label-external-search">
+      <li
+        *ngFor="let source of externalSources"
+        class="external-search-panel__item">
+
+        <h4 class="visually-hidden">
+          Search in {{ source.name }} (opens in new window)
+        </h4>
+
+        <!-- Whole row is the hyperlink; the href carries the user's
+             current search term via buildExternalUrl() -->
+        <a
+          [href]="buildExternalUrl(source)"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="external-search-panel__link"
+          [attr.data-qa]="'external-search.' + source.name"
+          [attr.aria-label]="'Search in ' + source.name + ' (opens in new window)'"
+        >
+          <span class="flex-row flex-layout-start-start gap-05">
+            <img
+              [src]="logoSrc(source)"
+              (error)="onLogoError($event, source)"
+              alt=""
+              class="external-search-panel__icon"
+              width="16"
+              height="16"
+              aria-hidden="true" />
+
+            <span class="facet-name">
+              {{ source.name }}
+            </span>
+          </span>
+
+          <!-- Right side: sits where the OTB exclude-btn icon button is -->
+          <span class="exclude-btn" aria-hidden="true">
+            <mat-icon class="grey-icon-color">
+              <svg
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="currentColor"
+                focusable="false">
+                <path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"></path>
+              </svg>
+            </mat-icon>
+          </span>
+        </a>
+      </li>
+    </ul>
+  </mat-expansion-panel>
+
+  <!-- Same separator every OTB filter group renders after itself -->
+  <mat-divider
+    role="separator"
+    class="nde-divider last-filter-group-divider mat-divider-horizontal"
+    aria-orientation="horizontal"></mat-divider>
+</ng-container>

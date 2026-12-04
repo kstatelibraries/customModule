@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -8,7 +13,7 @@ import { ExternalSearchFilterRegistryService } from './services/external-search-
 import { SearchTarget, SearchQuery } from './models/search-target.model';
 import { EXTERNAL_SEARCH_SOURCES } from './config/external-sources.config';
 import { AssetBaseService } from '../services/asset-base.service';
-
+import { MixpanelService } from '../services/mixpanel.service';
 
 /**
  * External Search Filter Component
@@ -41,19 +46,20 @@ export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
   searchData: SearchQuery = {
     queries: [],
     filters: [],
-    searchTerm: ''
+    searchTerm: '',
   };
 
   /** Panel title */
   readonly panelTitle = 'External Search';
 
-  /** Panel expanded state – defaults to collapsed, like a fresh OTB filter group */
+  /** Panel expanded state – defaults to collapsed */
   expanded = false;
 
   constructor(
     private searchQueryService: SearchQueryService,
     private registry: ExternalSearchFilterRegistryService,
-    private assetService: AssetBaseService
+    private assetService: AssetBaseService,
+    private mixpanel: MixpanelService
   ) {}
 
   ngOnInit(): void {
@@ -66,9 +72,29 @@ export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
       this.searchData = this.searchQueryService.getSearchData();
 
       console.log('ExternalSearchFilter initialized (active instance):', {
-        searchData: this.searchData
+        searchData: this.searchData,
       });
     }
+  }
+
+  /**
+   * Handle panel expansion changes: update state and track expansions in Mixpanel
+   * @param isExpanded New expanded state from mat-expansion-panel
+   */
+  onExpandedChange(isExpanded: boolean): void {
+    this.expanded = isExpanded;
+    if (isExpanded) {
+      this.mixpanel.track('External Search Filter Expanded', {
+        search_term: this.searchData.searchTerm,
+      });
+    }
+  }
+
+  onSourceClick(source: SearchTarget): void {
+    this.mixpanel.track('External Search Source Clicked', {
+      source: source.name,
+      search_term: this.searchData.searchTerm,
+    });
   }
 
   ngOnDestroy(): void {
@@ -105,12 +131,18 @@ export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
    * @returns True if search data is available
    */
   hasSearchQuery(): boolean {
-    return this.searchData.queries.length > 0 || this.searchData.searchTerm.length > 0;
+    return (
+      this.searchData.queries.length > 0 ||
+      this.searchData.searchTerm.length > 0
+    );
   }
 
   /** True when running on the local development server */
   private get isDev(): boolean {
-    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    return (
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1'
+    );
   }
 
   /**
@@ -119,7 +151,9 @@ export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
    * request (a relative src would 404 under /nde/search and fire a spurious error).
    */
   logoSrc(source: SearchTarget): string {
-    return this.assetService.resolveAssetUrl(this.isDev ? source.img_2 : source.img);
+    return this.assetService.resolveAssetUrl(
+      this.isDev ? source.img_2 : source.img
+    );
   }
 
   /**
@@ -129,7 +163,9 @@ export class ExternalSearchFilterComponent implements OnInit, OnDestroy {
    */
   onLogoError(event: Event, source: SearchTarget): void {
     const el = event.target as HTMLImageElement;
-    const fallback = this.assetService.resolveAssetUrl(this.isDev ? source.img : source.img_2);
+    const fallback = this.assetService.resolveAssetUrl(
+      this.isDev ? source.img : source.img_2
+    );
     // Prevent an infinite error loop if both paths fail
     if (el.getAttribute('src') !== fallback) {
       el.setAttribute('src', fallback);

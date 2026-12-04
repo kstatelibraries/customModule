@@ -5,6 +5,8 @@ import { PayFinesComponent } from '../pay-fines/pay-fines.component';
 import { TrafficResultLimitComponent } from '../traffic-result-limit/traffic-result-limit.component';
 import { PickupFilterComponent } from '../pickup-filter/pickup-filter.component';
 import { NdeViewItReorderComponent } from '../nde-view-it-reorder/nde-view-it-reorder.component';
+import { NdeRequestReorderComponent } from '../nde-request-reorder/nde-request-reorder.component';
+import { ExternalSearchFilterComponent } from '../external-search-filter/external-search-filter.component';
 
 // Define the map
 export const selectorComponentMap = new Map<string, any>([
@@ -15,4 +17,6 @@ export const selectorComponentMap = new Map<string, any>([
   ['nde-search-no-results-before', TrafficResultLimitComponent],
   ['nde-formly-general-wrapper-bottom', PickupFilterComponent],
   ['nde-full-display-service-container-before', NdeViewItReorderComponent],
+  ['nde-search-result-item-container-after', NdeRequestReorderComponent],
+  ['nde-filters-group-before', ExternalSearchFilterComponent],
 ]);

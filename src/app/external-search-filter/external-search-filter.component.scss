@@ -1,0 +1,134 @@
+/* OTB-aligned: transparent background, no shadow – the panel inherits the filter-sidebar look via NDE classes (filter-group-panel, filter-values-list) */
+
+.external-search-panel {
+  /* Mirror nde-filters-group scoped styles: without these the panel renders
+     as a Material elevated card (surface #fef7ff + shadow + 12px radius) */
+  background: transparent;
+
+  &:not([class*='mat-elevation-z']) {
+    box-shadow: none;
+  }
+
+  /* The host's nde-filters-group component carries scoped styles that fix
+     Material's default 1:2 title/description split:
+       title      -> display:block (grows to full width)
+       description-> flex:0 0 auto (shrinks to the 16px icon, no margin)
+     Our panel renders outside nde-filters-group, so mirror them here or the
+     title wraps into a ~63px column and the toggle icon floats mid-text. */
+  mat-expansion-panel-header {
+    /* Mirror nde-filters-group scoped header styles */
+    padding: 0;
+    padding-inline-start: 0.7rem;
+
+    &.mat-expanded {
+      --mat-expansion-header-expanded-state-height: 32px;
+    }
+
+    mat-panel-title {
+      display: block;
+    }
+
+    mat-panel-description {
+      flex: 0 0 auto;
+      flex-grow: 0;
+      flex-basis: auto;
+      margin-right: 0;
+      margin-left: 0;
+    }
+  }
+
+  /* The NDE host applies `visibility: hidden` to .mat-expansion-panel-content
+     and relies on the bodyExpansion animation's 'expanded' state style
+     (visibility: visible) to reveal it. In this module-federation panel that
+     state style is never applied, so the content would stay invisible.
+     ::ng-deep is required because the content div is rendered inside
+     Material's own template (no local _ngcontent attribute). */
+  &.mat-expanded ::ng-deep .mat-expansion-panel-content {
+    visibility: visible;
+  }
+
+  /* Collapsed: hide via CSS as well, in case the animation state
+     styles (height: 0 / visibility: hidden) are not applied here. */
+  &:not(.mat-expanded) ::ng-deep .mat-expansion-panel-content {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+  }
+
+  /* Fallback in case the host does not provide .visually-hidden */
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /* The host's mat-icon copy renders our icons with 24px font metrics
+     (data-mat-icon-type="font"), which pushes the inline SVG down on the
+     text baseline and clips the bottom of the +/– strokes inside the 16px
+     icon box. display:block makes the SVG fill the icon box exactly, no
+     baseline shift. */
+  mat-icon svg {
+    display: block;
+  }
+
+  /* Add/Remove toggle icons in header, matches OTB filter groups */
+  .remove-icon,
+  .add-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: currentColor;
+  }
+
+  /* Row link: name on the left, icon on the right (OTB exclude-btn slot) */
+  &__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 4px 0;
+    text-decoration: none;
+    color: inherit;
+    gap: 8px;
+  }
+
+  /* Mirrors OTB facet-name button text (no card, no uppercase) */
+  .facet-name {
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  /* Right-side icon, matches OTB grey-icon-color */
+  .exclude-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #757575;
+  }
+
+  /* Logo (takes the checkbox slot) */
+  &__icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    vertical-align: middle;
+  }
+
+  /* Responsive design for mobile */
+  @media (max-width: 768px) {
+    .external-search-panel__link {
+      padding: 6px 0;
+      font-size: 0.8125rem;
+    }
+  }
+}

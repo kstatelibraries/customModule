@@ -386,3 +386,113 @@ export function buildMergedManifestResponse(requestPath, localManifestPath, targ
     });
   });
 }
+
+// --- ILLiad Web Platform development proxy helpers ---
+
+// Resolves the ILLiad Web Platform API key. The environment variable takes
+// precedence; otherwise reads ILLIAD_API_KEY from the gitignored proxy/illiad.env.
+export function loadIlliadApiKey() {
+  if (process.env.ILLIAD_API_KEY && process.env.ILLIAD_API_KEY.trim()) {
+    return process.env.ILLIAD_API_KEY.trim();
+  }
+  const keyFile = path.resolve(process.cwd(), 'proxy', 'illiad.env');
+  if (fs.existsSync(keyFile)) {
+    const env = parseBuildSettingsEnv(keyFile);
+    if (env.ILLIAD_API_KEY) {
+      return String(env.ILLIAD_API_KEY).trim();
+    }
+  }
+  return '';
+}
+
+function firstValue(value) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+function ordinalSuffix(day) {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) return 'th';
+  switch (day % 10) {
+    case 1: return 'st';
+    case 2: return 'nd';
+    case 3: return 'rd';
+    default: return 'th';
+  }
+}
+
+// Mirrors PHP's date('M jS, Y') format, e.g. "Jul 15th, 2026".
+function formatPhpStyleDate(value) {
+  if (!value) return '';
+  const datePart = String(value).split('T')[0];
+  const date = new Date(datePart + 'T00:00:00');
+  if (Number.isNaN(date.getTime())) return '';
+  date.setDate(date.getDate() + 30);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = date.getDate();
+  return months[date.getMonth()] + ' ' + day + ordinalSuffix(day) + ', ' + date.getFullYear();
+}
+
+// Reshapes the raw ILLiad Web Platform JSON (an array of transaction objects)
+// into the { Articles: {...}, Requests: {...} } shape the ill-loans-overview
+// component consumes. Mirrors the logic of illiad.php from the upstream
+// Ex-Libris-NDE-ILLiad-My-Account-Integration repository.
+export function shapeIlliadTransactions(body, illiadHost) {
+  const transactions = Array.isArray(body)
+    ? body
+    : (body && body.TransactionNumber ? [body] : []);
+
+  const shaped = { Articles: {}, Requests: {} };
+  let articleCount = 1;
+  let requestCount = 1;
+
+  for (const transaction of transactions) {
+    const status = transaction.TransactionStatus;
+
+    switch (status) {
+      case 'Delivered to Web': {
+        const id = transaction.TransactionNumber;
+        shaped.Articles[articleCount] = {
+          id: String(id),
+          jtitle: transaction.PhotoJournalTitle ?? '',
+          jvolume: transaction.PhotoJournalVolume ?? '',
+          jissue: transaction.PhotoJournalIssue ?? '',
+          year: transaction.PhotoJournalYear ?? '',
+          author: transaction.PhotoArticleAuthor ?? '',
+          title: firstValue(transaction.PhotoArticleTitle) ?? '',
+          url: 'https://' + illiadHost + '/illiad/illiad.dll?Action=10&Form=72&Value=' + id,
+          count: articleCount,
+          expires: formatPhpStyleDate(transaction.TransactionDate),
+        };
+        articleCount += 1;
+        break;
+      }
+      case 'Awaiting Copyright Clearance':
+      case 'Awaiting Request Processing':
+      case 'Request Sent':
+      case 'Submitted by Customer':
+      case 'Awaiting Staff Article Correction': {
+        const entry = {
+          type: transaction.RequestType,
+          docType: transaction.DocumentType,
+          count: requestCount,
+        };
+        if (transaction.RequestType === 'Article') {
+          entry.author = transaction.PhotoArticleAuthor ?? '';
+          entry.title = firstValue(transaction.PhotoArticleTitle) ?? '';
+        }
+        if (transaction.RequestType === 'Loan') {
+          entry.author = transaction.LoanAuthor ?? '';
+          entry.title = transaction.LoanTitle ?? '';
+        }
+        shaped.Requests[requestCount] = entry;
+        requestCount += 1;
+        break;
+      }
+      default:
+        // do nothing (matches the PHP behavior)
+        break;
+    }
+  }
+
+  return shaped;
+}

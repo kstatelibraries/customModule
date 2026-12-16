@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {PROXY_TARGET} from "./proxy.const.mjs";
-import {buildMergedManifestResponse, createLocalCustomModuleAssetManifest, deepMerge, getAssetRelativePath, isCustomModuleAssetManifestRequest, proxyAgent, resolveCustomModuleManifestPath, resolveLocalAssetFilePath} from "./proxy-utils.mjs";
+import {PROXY_TARGET, ILLIAD_TARGET} from "./proxy.const.mjs";
+import {buildMergedManifestResponse, createLocalCustomModuleAssetManifest, deepMerge, getAssetRelativePath, isCustomModuleAssetManifestRequest, loadIlliadApiKey, proxyAgent, resolveCustomModuleManifestPath, resolveLocalAssetFilePath, shapeIlliadTransactions} from "./proxy-utils.mjs";
 
 const assetContentTypes = {
   '.css': 'text/css',
@@ -161,6 +161,51 @@ const proxyRules = [
     logLevel: 'debug',
     pathRewrite: { '^/nde/custom/.*/': '' },
 
+  },
+  {
+    // Local development proxy for the ILLiad Web Platform API.
+    // The browser calls the same-origin path /ill-data/** (see
+    // src/app/illiad/illiad-options.constant.ts); this rule rewrites it to the
+    // ILLiad Web Platform API, injects the ApiKey header server-side, and
+    // reshapes the response into the {Articles, Requests} object the
+    // ill-loans-overview component expects (mirrors illiad.php).
+    context: ['/ill-data/**'],
+    target: ILLIAD_TARGET,
+    agent: proxyAgent,
+    secure: false,
+    changeOrigin: true,
+    logLevel: 'debug',
+    pathRewrite: { '^/ill-data': '/ILLiadWebPlatform' },
+    onProxyReq(proxyReq, req, res) {
+      const apiKey = loadIlliadApiKey();
+      if (apiKey) {
+        proxyReq.setHeader('ApiKey', apiKey);
+      } else {
+        console.warn('[illiad] No API key configured - set ILLIAD_API_KEY in proxy/illiad.env (ILLiad will return 401 for secured endpoints).');
+      }
+      proxyReq.setHeader('Accept', 'application/json');
+    },
+    selfHandleResponse: true,
+    onProxyRes(proxyRes, req, res) {
+      const chunks = [];
+      proxyRes.on('data', (chunk) => chunks.push(chunk));
+      proxyRes.on('end', () => {
+        const body = Buffer.concat(chunks);
+        res.statusCode = proxyRes.statusCode || 200;
+        res.setHeader('content-type', 'application/json');
+        if (res.statusCode === 200) {
+          try {
+            const parsed = JSON.parse(body.toString('utf8'));
+            const shaped = shapeIlliadTransactions(parsed, new URL(ILLIAD_TARGET).host);
+            res.end(JSON.stringify(shaped));
+            return;
+          } catch (error) {
+            console.warn('[illiad] Failed to reshape ILLiad response, passing through raw body: ' + error.message);
+          }
+        }
+        res.end(body);
+      });
+    },
   },
   {
     context: [

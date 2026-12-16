@@ -7,6 +7,7 @@ import { PickupFilterComponent } from '../pickup-filter/pickup-filter.component'
 import { NdeViewItReorderComponent } from '../nde-view-it-reorder/nde-view-it-reorder.component';
 import { NdeRequestReorderComponent } from '../nde-request-reorder/nde-request-reorder.component';
 import { ExternalSearchFilterComponent } from '../external-search-filter/external-search-filter.component';
+import { IllLoansOverviewComponent } from '../illiad/ill-loans-overview.component';
 
 // Define the map
 export const selectorComponentMap = new Map<string, any>([
@@ -19,4 +20,6 @@ export const selectorComponentMap = new Map<string, any>([
   ['nde-full-display-service-container-before', NdeViewItReorderComponent],
   ['nde-search-result-item-container-after', NdeRequestReorderComponent],
   ['nde-filters-group-before', ExternalSearchFilterComponent],
+  ['nde-requests-page-before', IllLoansOverviewComponent ],
+  ['nde-account-overview-after', IllLoansOverviewComponent],
 ]);

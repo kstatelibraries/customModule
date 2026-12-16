@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "mixpanel": {
+      "enabled": false
+    }
+  }
+}

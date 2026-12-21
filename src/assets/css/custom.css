@@ -152,3 +152,9 @@
 nde-location-items-requests {
   display: none;
 }
+
+
+/* Locations Tab Lable code `loc.summary` is currently disabled.  It is still displaying within the discovery layer as of 21/12/2026.  The following CSS SHOULD hide the content of this label. */
+span.summary-holdings-label {
+  visibility: hidden;
+}

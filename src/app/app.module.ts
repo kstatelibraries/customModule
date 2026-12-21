@@ -7,6 +7,7 @@ import {selectorComponentMap} from "./custom1-module/customComponentMappings";
 import {TranslateModule} from "@ngx-translate/core";
 import { CommonModule } from '@angular/common';
 import { AutoAssetSrcDirective } from './services/auto-asset-src.directive';
+import { ReadabilityWidgetService } from './services/readability-widget.service';
 import {SHELL_ROUTER} from "./injection-tokens";
 import {HttpClientModule, provideHttpClient} from '@angular/common/http'
 
@@ -40,6 +41,8 @@ export const AppModule = ({providers, shellRouter}: {providers:any, shellRouter:
         const customElement = createCustomElement(value, {injector: this.injector});
         this.webComponentSelectorMap.set(key, customElement);
       }
+      // Load the vendored readability widget (see src/assets/readability-widget/)
+      this.injector.get(ReadabilityWidgetService).init();
     }
 
     /**
